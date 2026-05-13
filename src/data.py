@@ -10,7 +10,8 @@ def get_stock_data(
     symbol: str,
     start: str | None = None,
     end: str | None = None,
-    period: str = "1y",
+    period: str | None = "1y",
+    interval: str = "1d",
 ) -> pd.DataFrame:
     """
     Download OHLCV data for a US stock.
@@ -19,13 +20,17 @@ def get_stock_data(
         symbol: Ticker (e.g. 'AAPL', 'SPY').
         start: Start date 'YYYY-MM-DD'. Optional if period is set.
         end: End date 'YYYY-MM-DD'. Optional.
-        period: Valid period if start/end not set: 1d, 5d, 1mo, 3mo, 6mo, 1y, 2y, 5y.
+        period: Valid period if start is not set: 1d, 5d, 1mo, 3mo, 6mo, 1y, 2y, 5y. Ignored when start is set.
+        interval: Bar frequency: '1d' (daily), '1wk' (weekly), '1mo' (monthly).
 
     Returns:
         DataFrame with columns Open, High, Low, Close, Volume, etc.
     """
     ticker = yf.Ticker(symbol)
-    df = ticker.history(start=start, end=end, period=period, auto_adjust=True)
+    if start is not None:
+        df = ticker.history(start=start, end=end, interval=interval, auto_adjust=True)
+    else:
+        df = ticker.history(period=period or "1y", end=end, interval=interval, auto_adjust=True)
     if df.empty:
         raise ValueError(f"No data returned for {symbol}")
     return df
